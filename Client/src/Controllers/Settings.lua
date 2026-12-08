@@ -7,6 +7,7 @@ local Motion = require(script.Parent.Parent.Utills.Motion)
 local Schema = require(script.Parent.Parent.Config.SettingsSchema)
 
 local ROW_HEIGHT = 40
+local MAX_TEXT = 120
 local CONTROL_HEIGHT = 28
 -- Built with the designed colors, so Theme recognises these elements and can recolor them.
 local FONT, PANEL, BUTTON, TEXT = Build.Font, Build.Panel, Build.Button, Build.Text
@@ -29,6 +30,12 @@ local COERCE = {
 			return value
 		end
 		return nil
+	end,
+	Text = function(_, value)
+		if type(value) ~= "string" then
+			return nil
+		end
+		return (value:match("^%s*(.-)%s*$")):sub(1, MAX_TEXT)
 	end,
 	Color = function(_, value)
 		if typeof(value) == "Color3" then
@@ -166,6 +173,24 @@ local BUILDERS = {
 		end)
 		self:Observe(entry.Key, function(value)
 			box.Text = tostring(value)
+		end)
+	end,
+
+	Text = function(self, row, entry)
+		local box = createControl("TextBox", -12, 190, row)
+		box.Name = "Value"
+		box.ClearTextOnFocus = false
+		box.TextXAlignment = Enum.TextXAlignment.Left
+		box.TextTruncate = Enum.TextTruncate.AtEnd
+		box.PlaceholderText = entry.Placeholder or ""
+		box.PlaceholderColor3 = Color3.fromRGB(125, 127, 140)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }, box)
+		box.FocusLost:Connect(function()
+			self:Set(entry.Key, box.Text)
+			box.Text = self.Values[entry.Key]
+		end)
+		self:Observe(entry.Key, function(value)
+			box.Text = value
 		end)
 	end,
 

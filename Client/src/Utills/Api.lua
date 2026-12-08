@@ -78,4 +78,13 @@ function Api.DeleteMesh(id: string)
 	return request("DELETE", `/meshes/{id}`)
 end
 
+-- The plugin's settings, kept in ~/Aziez/settings.json next to the library.
+function Api.GetSettings()
+	return request("GET", "/settings")
+end
+
+function Api.SaveSettings(values: { [string]: any })
+	return request("PUT", "/settings", { values = values })
+end
+
 return Api

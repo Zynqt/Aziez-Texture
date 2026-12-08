@@ -8,16 +8,20 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 HOST, PORT = "127.0.0.1", 5749
 DATA_FILE = Path(os.environ.get("AZIEZ_DATA", Path.home() / "Aziez" / "library.json"))
 # Encrypted mesh/model payloads live beside the library so listing the library stays light.
 BLOB_FILE = DATA_FILE.with_name("meshes.json")
+# The plugin's settings (colors, background image, toggles) live next to the library, on your own PC.
+SETTINGS_FILE = DATA_FILE.with_name("settings.json")
+MAX_SETTINGS = 200  # keys
+MAX_SETTING_TEXT = 500  # characters in one text value
 MAX_BLOB_CHARS = 12 * 1024 * 1024  # base64 characters of one stored model
 
 app = FastAPI(title="Aziez")
@@ -43,6 +47,14 @@ def write_json(path: Path, data, indent: Optional[int]) -> None:
 
 def save(library: dict) -> None:
     write_json(DATA_FILE, library, 2)
+
+
+def load_settings() -> Optional[dict]:
+    """The saved plugin settings, or None when nothing was ever saved."""
+    if not SETTINGS_FILE.exists():
+        return None
+    with SETTINGS_FILE.open("r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 def load_blobs() -> dict:
@@ -160,6 +172,10 @@ class MeshIn(BaseModel):
     kind: str = "Model"  # "Mesh" for a single MeshPart, "Model" otherwise
     parts: int = 1
     bytes: int = 0  # size before compression, for display
+
+
+class SettingsIn(BaseModel):
+    values: dict[str, Union[StrictBool, float, str]]  # name -> toggle, number or text
 
 
 class ClipboardIn(BaseModel):
@@ -307,6 +323,25 @@ def delete_texture(texture_id: str):
         texture = find(library["textures"], texture_id)
         library["textures"].remove(texture)
         save(library)
+        return {"success": True}
+
+
+@app.get("/settings")
+def get_settings():
+    with lock:
+        values = load_settings()
+        return {"exists": values is not None, "values": values or {}}
+
+
+@app.put("/settings")
+def put_settings(body: SettingsIn):
+    if len(body.values) > MAX_SETTINGS:
+        raise HTTPException(400, "Too many settings")
+    for name, value in body.values.items():
+        if len(name) > 64 or (isinstance(value, str) and len(value) > MAX_SETTING_TEXT):
+            raise HTTPException(400, "A setting is too long")
+    with lock:
+        write_json(SETTINGS_FILE, body.values, 2)
         return {"success": True}
 
 

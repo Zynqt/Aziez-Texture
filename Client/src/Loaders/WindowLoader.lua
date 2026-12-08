@@ -17,13 +17,12 @@ return {
 		local window = Window.new(context.Plugin, {
 			Id = WINDOW_ID,
 			Title = "Aziez",
-			Icon = TOOLBAR_ICON,
 			Size = CONTENT_SIZE,
 			MinSize = MIN_CONTENT_SIZE,
 		})
 
 		local background = ui.Background:Clone()
-		Build.Corner(background, 11) -- follows the window's rounded bottom corners
+		Build.Corner(background, 12) -- follows the window's rounded bottom corners
 		-- squares the background's top corners off again under the title bar
 		local topFill = Build.Make("Frame", {
 			Name = "TopFill",

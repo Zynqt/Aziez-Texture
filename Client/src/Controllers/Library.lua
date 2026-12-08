@@ -29,29 +29,14 @@ local function trim(text: string): string
 	return (text:match("^%s*(.-)%s*$"))
 end
 
-local function parseAssetId(text: string): string?
-	return text:match("rbxassetid://(%d+)")
-		or text:match("asset/(%d+)")
-		or text:match("id=(%d+)")
-		or text:match("^(%d+)$")
-end
+local parseAssetId = Parse.AssetId
 
 local function parseColor(text: string): string?
 	local color = Parse.Color(text)
 	return color and "#" .. color:ToHex():upper() or nil
 end
 
-local function parseGrid(text: string, allowSingle: boolean): (number?, number?)
-	local a, b = text:match("^(%d+)%s*[xX*,]%s*(%d+)$")
-	if not a and allowSingle then
-		a = text:match("^(%d+)$")
-		b = a
-	end
-	if not a then
-		return nil, nil
-	end
-	return tonumber(a), tonumber(b)
-end
+local parseGrid = Parse.Grid
 
 local function inFolder(items: { any }, key: string, folderId: string?): { any }
 	local result = {}

@@ -12,14 +12,12 @@ local BACKGROUND_ROLES = {
 	["#242731"] = "ColorButton",
 }
 local TEXT_ROLES = { ["#FFFFFF"] = "ColorText" }
-local IMAGE_ROLES = { ["#4D4DAD"] = "ColorDecoration" }
-local COLOR_KEYS = { "ColorBackground", "ColorPanel", "ColorButton", "ColorText", "ColorDecoration" }
+local COLOR_KEYS = { "ColorBackground", "ColorPanel", "ColorButton", "ColorText" }
 
 -- What to recolor: attribute names for the role and the designed color, and the property.
 local TARGETS = {
 	{ Role = "ThemeBackground", Original = "ThemeBackgroundOrig", Property = "BackgroundColor3" },
 	{ Role = "ThemeText", Original = "ThemeTextOrig", Property = "TextColor3" },
-	{ Role = "ThemeImage", Original = "ThemeImageOrig", Property = "ImageColor3" },
 }
 
 local Theme = {}
@@ -48,9 +46,6 @@ local function tagAll(root: Instance)
 		end
 		if instance:IsA("TextLabel") or instance:IsA("TextButton") or instance:IsA("TextBox") then
 			tag(instance, "ThemeText", "ThemeTextOrig", TEXT_ROLES, instance.TextColor3)
-		end
-		if instance:IsA("ImageLabel") or instance:IsA("ImageButton") then
-			tag(instance, "ThemeImage", "ThemeImageOrig", IMAGE_ROLES, instance.ImageColor3)
 		end
 	end
 	tagInstance(root)

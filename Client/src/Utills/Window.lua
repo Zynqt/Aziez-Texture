@@ -19,8 +19,6 @@ local DOUBLE_CLICK = 0.35
 local FRAME_COLOR = Color3.fromHex("#16161C")
 local BUTTON_HOVER = Color3.fromHex("#30323F")
 local CLOSE_HOVER = Color3.fromHex("#E5484D")
-local STROKE_REST, STROKE_HOT = 0.92, 0.7
-local SHADOW = { { Spread = 4, Alpha = 0.78 }, { Spread = 10, Alpha = 0.88 }, { Spread = 20, Alpha = 0.94 } }
 
 export type Options = {
 	Id: string, -- also names the saved settings
@@ -108,20 +106,6 @@ function Window:Build()
 		Visible = false,
 	}, gui)
 
-	-- soft shadow: rounded layers, each larger and fainter, a little lower than the window
-	for _, layer in SHADOW do
-		local s = layer.Spread
-		local shadow = Build.Make("Frame", {
-			Name = "Shadow",
-			Position = UDim2.fromOffset(-s, -s + math.round(s * 0.6)),
-			Size = UDim2.new(1, s * 2, 1, s * 2),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = layer.Alpha,
-			BorderSizePixel = 0,
-		}, root)
-		Build.Corner(shadow, RADIUS + s)
-	end
-
 	local frame = Build.Make("Frame", {
 		Name = "Window",
 		Size = UDim2.fromScale(1, 1),
@@ -130,11 +114,6 @@ function Window:Build()
 		Active = true, -- clicks on the window never reach the 3D view behind it
 	}, root)
 	Build.Corner(frame, RADIUS)
-	local stroke = Build.Make("UIStroke", {
-		Color = Color3.new(1, 1, 1),
-		Transparency = STROKE_REST,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, frame)
 
 	local titleBar = Build.Make("Frame", {
 		Name = "TitleBar",
@@ -176,11 +155,11 @@ function Window:Build()
 	local collapse = button("Collapse", "–", titleBar)
 	collapse.Position = UDim2.new(1, -35, 0.5, 0)
 
-	-- the content sits inside the 1px border, under the title bar
+	-- the content fills the window under the title bar, with no border around it
 	local content = Build.Make("Frame", {
 		Name = "Content",
-		Position = UDim2.fromOffset(1, TITLE_HEIGHT),
-		Size = UDim2.new(1, -2, 1, -TITLE_HEIGHT - 1),
+		Position = UDim2.fromOffset(0, TITLE_HEIGHT),
+		Size = UDim2.new(1, 0, 1, -TITLE_HEIGHT),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 	}, frame)
@@ -196,7 +175,7 @@ function Window:Build()
 	}, gui)
 
 	gui.Parent = CoreGui
-	self.Gui, self.Root, self.Frame, self.Stroke = gui, root, frame, stroke
+	self.Gui, self.Root, self.Frame = gui, root, frame
 	self.TitleBar, self.DragHandle, self.CloseButton, self.CollapseButton = titleBar, drag, close, collapse
 	self.Content, self.CaptureFrame = content, capture
 	self.Scale = Motion.Scaler(root)
@@ -359,17 +338,6 @@ function Window:BindResize()
 			ZIndex = 10,
 		}, grips)
 
-		local resizing = false
-		self:Connect(grip.MouseEnter, function()
-			if not self.Collapsed or dir.Y == 0 then
-				Motion.Tween(self.Stroke, 0.15, Sine, { Transparency = STROKE_HOT })
-			end
-		end)
-		self:Connect(grip.MouseLeave, function()
-			if not resizing then
-				Motion.Tween(self.Stroke, 0.25, Sine, { Transparency = STROKE_REST })
-			end
-		end)
 		self:Connect(grip.InputBegan, function(input)
 			if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
 				return
@@ -377,7 +345,6 @@ function Window:BindResize()
 			if self.Collapsed and dir.Y ~= 0 then
 				return
 			end
-			resizing = true
 			self.Maximized = false
 			local start = Vector2.new(input.Position.X, input.Position.Y)
 			local from = table.clone(self.Bounds)
@@ -394,8 +361,6 @@ function Window:BindResize()
 				self.Bounds = b
 				self:Apply(false)
 			end, function()
-				resizing = false
-				Motion.Tween(self.Stroke, 0.25, Sine, { Transparency = STROKE_REST })
 				self:SaveBounds()
 			end)
 		end)

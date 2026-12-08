@@ -11,11 +11,6 @@ local function addTab(background: Frame)
 	local frame = background.Tabs.Textures:Clone()
 	frame.Name = TAB_NAME
 	frame:ClearAllChildren()
-	for _, decoration in background.Tabs.Textures:GetChildren() do
-		if decoration:IsA("ImageLabel") then
-			decoration:Clone().Parent = frame
-		end
-	end
 	frame.Visible = false
 	frame.Parent = background.Tabs
 

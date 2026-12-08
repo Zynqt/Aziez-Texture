@@ -14,15 +14,11 @@ local Sine = Enum.EasingStyle.Sine
 local MIN_SECONDS = 1.4 -- long enough to read the name, short enough not to feel like waiting
 local MAX_SECONDS = 10 -- stop waiting on the work and show the plugin anyway
 local SWEEP_SECONDS = 1.2 -- one pass of the highlight across the bar
-local BREATHE_SECONDS = 2.8 -- one slow pulse of the glow
-local SETTLE_RATE = 7 -- how fast the glow follows its target, per second
 
 local TITLE_REST = UDim2.new(0.5, 0, 0.5, -10)
 local TITLE_RISE = UDim2.fromOffset(0, 10)
 local BAR = { Width = 0.12, Height = 3, Offset = 26, Track = 0.9, Sweep = 0.4 }
 local ACCENT = Color3.fromRGB(196, 178, 255)
-local GLOW = { Rest = 0.5, Pulse = 0.08, ExitScale = 1.25 }
-local HALFTONE_REST = 0.6
 
 local function createBar(frame: Frame): (Frame, Frame, Frame)
 	local track = Build.Make("Frame", {
@@ -73,8 +69,7 @@ end
 -- Plays the intro on `frame`. `work` runs alongside it and the intro ends once it returns;
 -- `onFinished` runs after the intro has faded away.
 return function(frame: Frame, onFinished: (() -> ())?, work: (() -> ())?)
-	local title, glow, spinner = frame.Title, frame.Glow, frame.Loading
-	local halftones = { frame.Halftone1, frame.Halftone2 }
+	local title, spinner = frame.Title, frame.Loading
 
 	local workDone = work == nil
 	if work then
@@ -107,7 +102,6 @@ return function(frame: Frame, onFinished: (() -> ())?, work: (() -> ())?)
 		cleanup()
 		frame.Visible = false
 		title.Position = TITLE_REST
-		Motion.Scaler(glow).Set("Exit", 1)
 		if onFinished then
 			onFinished()
 		end
@@ -117,10 +111,6 @@ return function(frame: Frame, onFinished: (() -> ())?, work: (() -> ())?)
 	frame.Visible = true
 	title.Position = TITLE_REST
 	title.TextTransparency = 1
-	glow.ImageTransparency = 1
-	for _, halftone in halftones do
-		halftone.ImageTransparency = 1
-	end
 
 	-- Animation speed 0 means no motion: wait for the work, then go straight to the plugin.
 	if UIUtills.Duration(1) == 0 then
@@ -140,22 +130,14 @@ return function(frame: Frame, onFinished: (() -> ())?, work: (() -> ())?)
 	Motion.Tween(title, 0.7, Quint, { TextTransparency = 0, Position = TITLE_REST })
 	Motion.Tween(track, 0.4, Sine, { BackgroundTransparency = BAR.Track }, nil, 0.3)
 	Motion.Tween(sweep, 0.4, Sine, { BackgroundTransparency = 0 }, nil, 0.3)
-	for _, halftone in halftones do
-		Motion.Tween(halftone, 1.2, Sine, { ImageTransparency = HALFTONE_REST })
-	end
 
-	local elapsed, presence, presenceGoal = 0, 0, 1
+	local elapsed = 0
 	local exiting = false
 
 	local function exit()
-		presenceGoal = 0
-		Motion.Scaler(glow).To("Exit", GLOW.ExitScale, 0.6, Quint)
 		Motion.Tween(title, 0.45, Quint, { TextTransparency = 1, Position = TITLE_REST - TITLE_RISE })
 		Motion.Tween(track, 0.3, Sine, { BackgroundTransparency = 1 })
 		Motion.Tween(fill, 0.3, Sine, { BackgroundTransparency = 1 })
-		for _, halftone in halftones do
-			Motion.Tween(halftone, 0.45, Sine, { ImageTransparency = 1 })
-		end
 		task.delay(UIUtills.Duration(0.55), finish)
 	end
 
@@ -174,10 +156,6 @@ return function(frame: Frame, onFinished: (() -> ())?, work: (() -> ())?)
 	connection = RunService.Heartbeat:Connect(function(dt: number)
 		local step = dt / math.max(UIUtills.Duration(1), 0.001)
 		elapsed += step
-
-		presence += (presenceGoal - presence) * (1 - math.exp(-step * SETTLE_RATE))
-		local pulse = math.sin(elapsed * 2 * math.pi / BREATHE_SECONDS) * GLOW.Pulse
-		glow.ImageTransparency = 1 - presence * (1 - GLOW.Rest + pulse)
 
 		if not exiting then
 			local pass = easeInOut((elapsed % SWEEP_SECONDS) / SWEEP_SECONDS)
