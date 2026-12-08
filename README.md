@@ -69,10 +69,3 @@ On Linux, copying needs one of `wl-clipboard`, `xclip` or `xsel` installed.
 
 - **"Can't reach the Aziez server"**: the server is not running, or Studio has HTTP requests blocked for the plugin.
 - **The window is off screen**: close it and open it again from the toolbar button, or double-click its title bar.
-
-## Contributing
-
-Pull requests are welcome. The plugin is written in Luau and is split into small modules:
-`Loaders` set things up in order, `Controllers` hold the behavior of each part of the interface, and `Utills` has the
-shared helpers (window, motion, API client, responsive scaling).
-If you change the `.lua` files, update `Client/Aziez.rbxmx` too (the plugin scripts live inside it).
