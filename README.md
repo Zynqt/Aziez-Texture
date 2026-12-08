@@ -92,7 +92,7 @@ accounts that can use those assets.
 
 ## Terms of use
 
-Aziez is made by **Zynqt** and is © Zynqt, all rights reserved except for what is allowed below.
+Aziez is made by **Azild** and is © Azild, all rights reserved except for what is allowed below.
 
 You are allowed to:
 
@@ -101,7 +101,7 @@ You are allowed to:
 
 You are **not** allowed to:
 
-- Say or imply that you made Aziez, or present it (or a modified copy) as your own work. Keep the credit to Zynqt.
+- Say or imply that you made Aziez, or present it (or a modified copy) as your own work. Keep the credit to Azild.
 - Sell, resell, rent, or charge for Aziez or any modified copy of it, alone or bundled in a paid product, group,
   game pass or marketplace listing.
 - Re-upload it to the Creator Store or anywhere else as your own, with or without changes.
