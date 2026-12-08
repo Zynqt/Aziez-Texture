@@ -4,7 +4,7 @@ local Responsive = require(script.Parent.Parent.Utills.Responsive)
 
 local WINDOW_ID = "AziezWindow"
 local CONTENT_SIZE = Vector2.new(960, 540)
-local MIN_CONTENT_SIZE = Vector2.new(480, 270)
+local MIN_CONTENT_SIZE = Vector2.new(640, 400) -- below this the fixed-size popup and cards would not fit
 local TOOLBAR_ICON = "rbxassetid://127667762830175"
 
 return {
@@ -36,7 +36,7 @@ return {
 			topFill.BackgroundColor3 = background.BackgroundColor3
 		end)
 		background.Parent = window.Content
-		Responsive.Fit(window, background) -- scales the whole UI with the window, small or big
+		Responsive.Fit(window, background) -- fixed-size UI: a bigger window only adds room, never scales it
 
 		local button = context.Plugin:CreateToolbar("Aziez"):CreateButton("Aziez", "Open the texture library", TOOLBAR_ICON)
 		button.ClickableWhenViewportHidden = false -- the window lives over the 3D view

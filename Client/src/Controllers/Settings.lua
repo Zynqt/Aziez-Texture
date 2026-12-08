@@ -249,9 +249,7 @@ end
 function Settings:BuildUi(tab: Frame)
 	local content = make("ScrollingFrame", {
 		Name = "Content",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.94, 0.94),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
@@ -259,7 +257,13 @@ function Settings:BuildUi(tab: Frame)
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	}, nil)
 	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, content)
-	make("UIPadding", { PaddingRight = UDim.new(0, 10) }, content)
+	-- fixed gaps: a bigger window makes the rows wider, never taller or looser
+	make("UIPadding", {
+		PaddingLeft = UDim.new(0, 18),
+		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 14),
+		PaddingBottom = UDim.new(0, 14),
+	}, content)
 
 	local order = 0
 	local function nextOrder(): number
