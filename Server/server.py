@@ -16,6 +16,9 @@ from pydantic import BaseModel
 
 HOST, PORT = "127.0.0.1", 5749
 DATA_FILE = Path(os.environ.get("AZIEZ_DATA", Path.home() / "Aziez" / "library.json"))
+# Encrypted mesh/model payloads live beside the library so listing the library stays light.
+BLOB_FILE = DATA_FILE.with_name("meshes.json")
+MAX_BLOB_CHARS = 12 * 1024 * 1024  # base64 characters of one stored model
 
 app = FastAPI(title="Aziez")
 lock = threading.Lock()
@@ -23,18 +26,34 @@ lock = threading.Lock()
 
 # ---------- storage ----------
 def load() -> dict:
-    if not DATA_FILE.exists():
-        return {"folders": [], "textures": []}
-    with DATA_FILE.open("r", encoding="utf-8") as f:
-        return json.load(f)
+    library = {"folders": [], "textures": [], "meshes": []}
+    if DATA_FILE.exists():
+        with DATA_FILE.open("r", encoding="utf-8") as f:
+            library.update(json.load(f))
+    return library
+
+
+def write_json(path: Path, data, indent: Optional[int]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
+        json.dump(data, f, indent=indent, ensure_ascii=False, separators=None if indent else (",", ":"))
+    tmp.replace(path)  # atomic: a crash never leaves a half-written file
 
 
 def save(library: dict) -> None:
-    DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = DATA_FILE.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
-        json.dump(library, f, indent=2, ensure_ascii=False)
-    tmp.replace(DATA_FILE)  # atomic: a crash never leaves a half-written file
+    write_json(DATA_FILE, library, 2)
+
+
+def load_blobs() -> dict:
+    if not BLOB_FILE.exists():
+        return {}
+    with BLOB_FILE.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_blobs(blobs: dict) -> None:
+    write_json(BLOB_FILE, blobs, None)  # compact: the payloads are already base64
 
 
 def new_id() -> str:
@@ -133,6 +152,14 @@ class TextureIn(BaseModel):
     tags: list[str] = []
     flipbook: Optional[str] = None  # "COLSxROWS" sprite sheet grid
     resolution: Optional[str] = None  # sheet size in pixels, "WxH"
+
+
+class MeshIn(BaseModel):
+    name: str
+    data: str  # the client's encrypted, compressed model (base64); the server never reads it
+    kind: str = "Model"  # "Mesh" for a single MeshPart, "Model" otherwise
+    parts: int = 1
+    bytes: int = 0  # size before compression, for display
 
 
 class ClipboardIn(BaseModel):
@@ -280,6 +307,60 @@ def delete_texture(texture_id: str):
         texture = find(library["textures"], texture_id)
         library["textures"].remove(texture)
         save(library)
+        return {"success": True}
+
+
+@app.get("/meshes")
+def list_meshes():
+    with lock:
+        return {"meshes": load()["meshes"]}
+
+
+@app.get("/meshes/{mesh_id}")
+def get_mesh(mesh_id: str):
+    with lock:
+        find(load()["meshes"], mesh_id)
+        data = load_blobs().get(mesh_id)
+        if data is None:
+            raise HTTPException(404, "Mesh data is missing")
+        return {"id": mesh_id, "data": data}
+
+
+@app.post("/meshes")
+def create_mesh(body: MeshIn):
+    if not body.data or len(body.data) > MAX_BLOB_CHARS:
+        raise HTTPException(400, "Model is empty or too large to store")
+    if not body.data.isascii() or not body.data.replace("+", "").replace("/", "").replace("=", "").isalnum():
+        raise HTTPException(400, "Model data must be base64")
+    with lock:
+        library = load()
+        mesh = {
+            "id": new_id(),
+            "name": body.name.strip() or "Model",
+            "kind": "Mesh" if body.kind == "Mesh" else "Model",
+            "parts": max(1, body.parts),
+            "bytes": max(0, body.bytes),
+            "stored": len(body.data),
+            "created": int(time.time()),
+        }
+        blobs = load_blobs()
+        blobs[mesh["id"]] = body.data
+        save_blobs(blobs)  # blob first: a metadata row never points at nothing
+        library["meshes"].append(mesh)
+        save(library)
+        return mesh
+
+
+@app.delete("/meshes/{mesh_id}")
+def delete_mesh(mesh_id: str):
+    with lock:
+        library = load()
+        mesh = find(library["meshes"], mesh_id)
+        library["meshes"].remove(mesh)
+        save(library)
+        blobs = load_blobs()
+        if blobs.pop(mesh_id, None) is not None:
+            save_blobs(blobs)
         return {"success": True}
 
 

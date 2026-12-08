@@ -372,6 +372,7 @@ function Library:CreateCard(spec)
 	if spec.Thumbnail then
 		card.Image.Size = UDim2.fromScale(0.873, 0.58) -- leaves room for the name underneath
 		card.Image.ScaleType = Enum.ScaleType.Crop
+		card.Image.ImageColor3 = TEXT_COLOR -- the folder template is purple, a texture must show its own colors
 		Build.Corner(card.Image, 6)
 		card.FolderName.Position = UDim2.fromScale(0.045, 0.66)
 	end

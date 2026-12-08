@@ -61,4 +61,21 @@ function Api.DeleteTexture(id: string)
 	return request("DELETE", `/textures/{id}`)
 end
 
+-- Stored models: the list holds only details, the encrypted data is fetched one model at a time.
+function Api.GetMeshes()
+	return request("GET", "/meshes")
+end
+
+function Api.GetMesh(id: string)
+	return request("GET", `/meshes/{id}`)
+end
+
+function Api.SaveMesh(fields: { name: string, data: string, kind: string, parts: number, bytes: number })
+	return request("POST", "/meshes", fields)
+end
+
+function Api.DeleteMesh(id: string)
+	return request("DELETE", `/meshes/{id}`)
+end
+
 return Api

@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Aziez Meshes tab icon</title>
+<style>
+  /* 256x256 transparent canvas. Pure CSS: three shaded cube faces cut with clip-path. */
+  html, body { margin: 0; background: transparent; }
+  #icon { position: relative; width: 256px; height: 256px; }
+  .face {
+    position: absolute; inset: 0; background: #fff;
+    transform: scale(0.9);
+  }
+  /* each face scales about its own centre, which opens an even gap between the faces */
+  .top   { clip-path: polygon(128px 28px, 215px 78px, 128px 128px, 41px 78px);   transform-origin: 128px 78px;  opacity: 1;    }
+  .left  { clip-path: polygon(41px 78px, 128px 128px, 128px 228px, 41px 178px);  transform-origin: 84px 153px;  opacity: 0.62; }
+  .right { clip-path: polygon(128px 128px, 215px 78px, 215px 178px, 128px 228px); transform-origin: 171px 153px; opacity: 0.36; }
+</style>
+</head>
+<body>
+  <div id="icon">
+    <div class="face top"></div>
+    <div class="face left"></div>
+    <div class="face right"></div>
+  </div>
+</body>
+</html>
